@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Virtual Analisis Gangguan Sistem Telekomunikasi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        lab: {
+                            bg: '#020617',      // slate-950
+                            panel: '#0f172a',   // slate-900
+                            card: '#1e293b',    // slate-800
+                            border: '#334155',  // slate-700
+                            emerald: '#10b981',
+                            cyan: '#06b6d4',
+                            amber: '#f59e0b',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #020617;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #1e293b;
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(6, 182, 212, 0.7);
+            border: 2px solid #020617;
+        }
+        input[type="range"].slider-amber::-webkit-slider-thumb {
+            background: #f59e0b;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+        }
+        input[type="range"].slider-rose::-webkit-slider-thumb {
+            background: #f43f5e;
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.7);
+        }
+        input[type="range"].slider-emerald::-webkit-slider-thumb {
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+        }
+        .crt-bg {
+            background: radial-gradient(circle at center, #081523 0%, #020617 100%);
+            box-shadow: inset 0 0 24px rgba(6, 182, 212, 0.12);
+        }
+        .crt-bg-emerald {
+            background: radial-gradient(circle at center, #051c16 0%, #020617 100%);
+            box-shadow: inset 0 0 24px rgba(16, 185, 129, 0.12);
+        }
+        /* Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #06b6d4;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #06b6d4;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-white">
+
+    <!-- Header -->
+    <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-500/40 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
+                            Lab Virtual Analisis Gangguan Sistem
+                            <span class="text-[10px] font-mono-tech uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">DASAR TELEKOMUNIKASI</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Identifikasi & Mitigasi: Redaman • Distorsi • Interferensi • Noise Termal</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex overflow-x-auto pb-1 md:pb-0 gap-1.5" aria-label="Navigasi Modul">
+                    <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border border-cyan-500 bg-cyan-500/15 text-cyan-400">
+                        1. Simulator Gangguan
+                    </button>
+                    <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border border-transparent text-slate-400 hover:text-white hover:bg-slate-800">
+                        2. Tantangan Diagnosa
+                    </button>
+                    <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border border-transparent text-slate-400 hover:text-white hover:bg-slate-800">
+                        3. Tabel Referensi
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: SIMULATOR GANGGUAN INTERAKTIF (TERPADU)                    -->
+        <!-- ================================================================= -->
+        <section id="tab-1" class="tab-section space-y-6">
+            <!-- Top Metrics Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">SNR Estimasi</div>
+                    <div id="metric-snr" class="text-2xl font-mono-tech font-bold text-emerald-400 mt-1">35.0 dB</div>
+                    <div class="text-xs text-slate-500 mt-1">Rasio Sinyal terhadap Noise</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">Rasio Redaman Total</div>
+                    <div id="metric-atten" class="text-2xl font-mono-tech font-bold text-cyan-400 mt-1">0.0 dB</div>
+                    <div class="text-xs text-slate-500 mt-1">Setelah kompensasi penguat</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">Status Kualitas Sinyal</div>
+                    <div id="metric-status" class="text-xl font-bold text-emerald-400 mt-1 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]"></span>
+                        Sangat Baik
+                    </div>
+                    <div id="metric-active-list" class="text-xs text-slate-400 mt-1">Tidak ada gangguan aktif</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="text-[11px] font-mono-tech text-amber-400 uppercase tracking-wider">Rekomendasi Solusi</div>
+                    <div id="metric-rec" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                        Sistem bekerja optimal. Aktifkan salah satu gangguan di panel kiri untuk mengamati efeknya.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Layout: Controls + Dual Visualizations -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                <!-- Left Panel: Controls -->
+                <div class="xl:col-span-4 space-y-4">
+                    <!-- Signal Source -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                                Sumber Sinyal Asli (Tx)
+                            </h2>
+                            <button id="btn-run" onclick="toggleRun()" class="text-[11px] font-mono-tech px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">
+                                ● RUN
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setWave('sine')" id="wave-sine" class="wave-btn py-1.5 rounded-lg text-xs font-medium border border-cyan-500 bg-cyan-500/15 text-cyan-400">Sinus</button>
+                            <button onclick="setWave('square')" id="wave-square" class="wave-btn py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800 text-slate-400 hover:text-white">Kotak</button>
+                            <button onclick="setWave('multi')" id="wave-multi" class="wave-btn py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800 text-slate-400 hover:text-white">Multi-tone</button>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400">Frekuensi Utama (f₀)</span>
+                                <span id="val-f0" class="font-mono-tech text-cyan-400">3.0 kHz</span>
+                            </div>
+                            <input type="range" id="ctrl-f0" min="1" max="8" step="0.5" value="3" oninput="updateLabels()" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- 4 Sources of Impairment -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+                        <h2 class="text-sm font-semibold text-white border-b border-slate-800 pb-2 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                            4 Sumber Gangguan Kanal
+                        </h2>
+
+                        <!-- 1. Redaman -->
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="chk-atten" onchange="updateLabels()" class="rounded accent-cyan-500 w-4 h-4">
+                                    1. Redaman (Attenuation)
+                                </label>
+                                <span id="val-atten" class="text-xs font-mono-tech text-cyan-400">12 dB</span>
+                            </div>
+                            <input type="range" id="ctrl-atten" min="0" max="30" step="1" value="12" oninput="updateLabels()" class="w-full">
+                        </div>
+
+                        <!-- 2. Distorsi -->
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-semibold text-amber-300 flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="chk-dist" onchange="updateLabels()" class="rounded accent-amber-500 w-4 h-4">
+                                    2. Distorsi (Distortion)
+                                </label>
+                                <span id="val-dist" class="text-xs font-mono-tech text-amber-400">50%</span>
+                            </div>
+                            <input type="range" id="ctrl-dist" min="0" max="100" step="5" value="50" oninput="updateLabels()" class="w-full slider-amber">
+                            <select id="ctrl-dist-type" onchange="updateLabels()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-300">
+                                <option value="clip">Clipping Non-linier (Harmonisa)</option>
+                                <option value="phase">Pergeseran Fasa (Delay Distortion)</option>
+                            </select>
+                        </div>
+
+                        <!-- 3. Interferensi -->
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-semibold text-rose-300 flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="chk-interf" onchange="updateLabels()" class="rounded accent-rose-500 w-4 h-4">
+                                    3. Interferensi (Interference)
+                                </label>
+                                <span id="val-interf-amp" class="text-xs font-mono-tech text-rose-400">60%</span>
+                            </div>
+                            <input type="range" id="ctrl-interf-amp" min="0" max="100" step="5" value="60" oninput="updateLabels()" class="w-full slider-rose">
+                            <div>
+                                <div class="flex justify-between text-[11px] mb-1">
+                                    <span class="text-slate-400">Frekuensi Pengganggu (fᵢ)</span>
+                                    <span id="val-interf-freq" class="font-mono-tech text-rose-300">11.0 kHz</span>
+                                </div>
+                                <input type="range" id="ctrl-interf-freq" min="2" max="18" step="0.5" value="11" oninput="updateLabels()" class="w-full slider-rose">
+                            </div>
+                        </div>
+
+                        <!-- 4. Noise Termal -->
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-semibold text-emerald-300 flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="chk-noise" onchange="updateLabels()" class="rounded accent-emerald-500 w-4 h-4">
+                                    4. Noise Termal (AWGN)
+                                </label>
+                                <span id="val-noise" class="text-xs font-mono-tech text-emerald-400">SNR 12 dB</span>
+                            </div>
+                            <input type="range" id="ctrl-noise" min="0" max="40" step="1" value="12" oninput="updateLabels()" class="w-full slider-emerald">
+                            <div class="flex justify-between text-[10px] text-slate-500">
+                                <span>Sangat Bising (0 dB)</span>
+                                <span>Bersih (40 dB)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mitigation / Basic Solutions -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                        <h2 class="text-sm font-semibold text-white border-b border-slate-800 pb-2 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            Solusi / Mitigasi Dasar (Rx)
+                        </h2>
+                        <label class="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer">
+                            <span class="text-xs text-slate-200">Repeater / Amplifier <span class="text-[10px] text-slate-500 block">Atasi Redaman (ikut memperkuat noise)</span></span>
+                            <input type="checkbox" id="mit-amp" onchange="updateLabels()" class="rounded accent-emerald-500 w-4 h-4">
+                        </label>
+                        <label class="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer">
+                            <span class="text-xs text-slate-200">Equalizer / Limiter <span class="text-[10px] text-slate-500 block">Kurangi Distorsi harmonisa/fasa</span></span>
+                            <input type="checkbox" id="mit-eq" onchange="updateLabels()" class="rounded accent-emerald-500 w-4 h-4">
+                        </label>
+                        <label class="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer">
+                            <span class="text-xs text-slate-200">Filter Bandpass / Notch <span class="text-[10px] text-slate-500 block">Blokir sinyal Interferensi luar</span></span>
+                            <input type="checkbox" id="mit-filter" onchange="updateLabels()" class="rounded accent-emerald-500 w-4 h-4">
+                        </label>
+                        <label class="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer">
+                            <span class="text-xs text-slate-200">Averaging Filter / Margin <span class="text-[10px] text-slate-500 block">Redam fluktuasi Noise Termal</span></span>
+                            <input type="checkbox" id="mit-avg" onchange="updateLabels()" class="rounded accent-emerald-500 w-4 h-4">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Dual Real-Time Canvases -->
+                <div class="xl:col-span-8 space-y-6">
+                    <!-- Oscilloscope -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-xs font-mono-tech font-bold text-emerald-400">OSILOSKOP • DOMAIN WAKTU</h3>
+                                <p class="text-[11px] text-slate-400">Perbandingan Sinyal Asli vs Sinyal Terganggu / Hasil Mitigasi</p>
+                            </div>
+                            <div class="flex items-center gap-4 text-[11px] font-mono-tech">
+                                <span class="flex items-center gap-1.5 text-emerald-400">
+                                    <span class="w-4 h-0.5 border-t-2 border-dashed border-emerald-400 inline-block"></span> Asli (Tx)
+                                </span>
+                                <span class="flex items-center gap-1.5 text-cyan-400">
+                                    <span class="w-4 h-0.5 bg-cyan-400 inline-block"></span> Diterima (Rx)
+                                </span>
+                            </div>
+                        </div>
+                        <div class="crt-bg-emerald border border-emerald-500/25 rounded-xl overflow-hidden h-72 relative">
+                            <canvas id="canvas-sim-osc" class="w-full h-full block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Spectrum Analyzer -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-xs font-mono-tech font-bold text-cyan-400">SPECTRUM ANALYZER (DFT) • DOMAIN FREKUENSI</h3>
+                                <p class="text-[11px] text-slate-400">Amati puncak utama, harmonisa (distorsi), puncak asing (interferensi), &amp; noise floor</p>
+                            </div>
+                            <span class="text-[11px] font-mono-tech text-slate-400">Rentang: 0 – 20 kHz</span>
+                        </div>
+                        <div class="crt-bg border border-cyan-500/25 rounded-xl overflow-hidden h-64 relative">
+                            <canvas id="canvas-sim-spec" class="w-full h-full block"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: MODE TANTANGAN DIAGNOSA (KUIS PRAKTIK)                     -->
+        <!-- ================================================================= -->
+        <section id="tab-2" class="tab-section hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-mono-tech text-amber-400 uppercase tracking-wider">Mode Evaluasi Praktik</span>
+                    <h2 class="text-xl font-bold text-white mt-0.5">Tantangan Diagnosa Gangguan Sistem</h2>
+                    <p class="text-sm text-slate-400 mt-1">Amati grafik Osiloskop dan Spectrum Analyzer di bawah ini, lalu tentukan jenis gangguan dan solusi teknis dasarnya.</p>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-center">
+                        <div class="text-[10px] text-slate-400 uppercase">Kasus</div>
+                        <div id="quiz-progress" class="text-lg font-mono-tech font-bold text-cyan-400">1 / 5</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-center">
+                        <div class="text-[10px] text-slate-400 uppercase">Skor</div>
+                        <div id="quiz-score" class="text-lg font-mono-tech font-bold text-emerald-400">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-mono-tech font-bold text-emerald-400">OSILOSKOP KASUS</span>
+                        <span class="text-[10px] font-mono-tech text-slate-400">Putus-putus: Asli | Solid: Terukur</span>
+                    </div>
+                    <div class="crt-bg-emerald border border-emerald-500/25 rounded-xl overflow-hidden h-56">
+                        <canvas id="canvas-quiz-osc" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-mono-tech font-bold text-cyan-400">SPECTRUM ANALYZER KASUS</span>
+                        <span class="text-[10px] font-mono-tech text-slate-400">Rentang: 0 – 20 kHz</span>
+                    </div>
+                    <div class="crt-bg border border-cyan-500/25 rounded-xl overflow-hidden h-56">
+                        <canvas id="canvas-quiz-spec" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Form -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-white mb-2">1. Apa jenis gangguan utama yang sedang terjadi?</label>
+                        <select id="quiz-ans-type" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            <option value="">-- Pilih Jenis Gangguan --</option>
+                            <option value="atten">Redaman (Attenuation)</option>
+                            <option value="dist">Distorsi (Distortion / Clipping)</option>
+                            <option value="interf">Interferensi (Interference)</option>
+                            <option value="noise">Noise Termal (AWGN)</option>
+                            <option value="combo">Kombinasi: Redaman + Interferensi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-white mb-2">2. Apa solusi teknis dasar yang paling tepat?</label>
+                        <select id="quiz-ans-sol" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            <option value="">-- Pilih Solusi Dasar --</option>
+                            <option value="amp">Pasang Repeater / Amplifier</option>
+                            <option value="eq">Gunakan Equalizer / Limiter</option>
+                            <option value="filter">Gunakan Filter Bandpass / Notch</option>
+                            <option value="avg">Tingkatkan SNR / Averaging Filter</option>
+                            <option value="combo">Kombinasi: Amplifier + Filter Bandpass/Notch</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkQuiz()" id="btn-quiz-check" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
+                        Periksa Diagnosa
+                    </button>
+                    <button onclick="nextQuiz()" id="btn-quiz-next" class="hidden px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">
+                        Kasus Berikutnya →
+                    </button>
+                    <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition ml-auto">
+                        Ulangi Semua Kasus
+                    </button>
+                </div>
+
+                <div id="quiz-feedback" class="hidden rounded-xl p-4 text-sm border"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: TABEL REFERENSI CEPAT                                      -->
+        <!-- ================================================================= -->
+        <section id="tab-3" class="tab-section hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <span class="text-xs font-mono-tech text-emerald-400 uppercase tracking-wider">Ringkasan Materi</span>
+                <h2 class="text-xl font-bold text-white mt-0.5">Tabel Referensi Cepat 4 Gangguan Telekomunikasi</h2>
+                <p class="text-sm text-slate-400 mt-1">Gunakan panduan ini untuk membedakan ciri gangguan pada Domain Waktu (Osiloskop) dan Domain Frekuensi (Spectrum Analyzer).</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950 border-b border-slate-800 text-xs font-mono-tech uppercase text-slate-400">
+                                <th class="p-4">Jenis Gangguan</th>
+                                <th class="p-4">Penyebab Utama</th>
+                                <th class="p-4">Ciri di Domain Waktu (Osiloskop)</th>
+                                <th class="p-4">Ciri di Domain Frekuensi (Spektrum)</th>
+                                <th class="p-4">Solusi Dasar</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 text-sm">
+                            <tr class="hover:bg-slate-800/40">
+                                <td class="p-4 font-semibold text-cyan-400">1. Redaman<br><span class="text-xs font-normal text-slate-500">(Attenuation)</span></td>
+                                <td class="p-4 text-slate-300">Panjang lintasan/kabel, hambatan medium, rugi konektor, atau <em>Free Space Path Loss</em>.</td>
+                                <td class="p-4 text-slate-300">Amplitudo gelombang mengecil secara merata, namun bentuk dan frekuensinya tetap utuh.</td>
+                                <td class="p-4 text-slate-300">Tinggi puncak frekuensi utama turun drastis tanpa memunculkan puncak frekuensi baru.</td>
+                                <td class="p-4 text-emerald-300">Penggunaan <strong>Repeater</strong> atau <strong>Amplifier</strong> (penguat) serta perbaikan kualitas kabel/antena.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/40">
+                                <td class="p-4 font-semibold text-amber-400">2. Distorsi<br><span class="text-xs font-normal text-slate-500">(Distortion)</span></td>
+                                <td class="p-4 text-slate-300">Penguatan non-linier (<em>overdrive/clipping</em>) atau perbedaan kecepatan rambat fasa tiap frekuensi.</td>
+                                <td class="p-4 text-slate-300">Bentuk gelombang berubah/cacat (misal puncak gelombang sinus terpotong rata atau miring).</td>
+                                <td class="p-4 text-slate-300">Muncul puncak-puncak <strong>harmonisa</strong> (kelipatan bulat dari frekuensi utama: 2f₀, 3f₀, 5f₀).</td>
+                                <td class="p-4 text-emerald-300">Penggunaan <strong>Equalizer</strong>, <strong>Limiter</strong>, atau menurunkan level daya input agar tetap di daerah linier.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/40">
+                                <td class="p-4 font-semibold text-rose-400">3. Interferensi<br><span class="text-xs font-normal text-slate-500">(Interference)</span></td>
+                                <td class="p-4 text-slate-300">Masuknya sinyal asing dari pemancar lain, <em>crosstalk</em> antar kabel, atau radiasi perangkat listrik.</td>
+                                <td class="p-4 text-slate-300">Terjadi superposisi/tumpang-tindih gelombang yang membentuk pola getaran teratur atau <em>beating</em>.</td>
+                                <td class="p-4 text-slate-300">Muncul <strong>puncak frekuensi asing</strong> yang tajam di luar frekuensi sinyal utama.</td>
+                                <td class="p-4 text-emerald-300"><strong>Filter Bandpass / Notch</strong>, perisai kabel (<em>shielding</em>), dan pengaturan ulang alokasi frekuensi.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/40">
+                                <td class="p-4 font-semibold text-emerald-400">4. Noise Termal<br><span class="text-xs font-normal text-slate-500">(AWGN)</span></td>
+                                <td class="p-4 text-slate-300">Getaran acak elektron akibat suhu (panas) pada komponen semikonduktor dan resistor penerima.</td>
+                                <td class="p-4 text-slate-300">Garis gelombang tampak kasar, "berbulu", dan berfluktuasi secara acak di sepanjang sumbu waktu.</td>
+                                <td class="p-4 text-slate-300"><strong>Noise floor</strong> naik merata di seluruh rentang frekuensi (<em>white noise</em>).</td>
+                                <td class="p-4 text-emerald-300">Meningkatkan <strong>SNR</strong> (perbesar daya pancar/margin), <strong>Averaging Filter</strong>, atau pendinginan komponen.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-4 mt-8 text-center text-xs text-slate-500">
+        Lab Virtual Analisis Gangguan Sistem Telekomunikasi • Simulasi Interaktif Berbasis Web (Canvas &amp; DFT Real-Time)
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: SIGNAL ENGINE, DFT SPECTRUM & QUIZ                        -->
+    <!-- ===================================================================== -->
+    <script>
+        let activeTab = 1;
+        let isRunning = true;
+        let phase = 0;
+        let waveType = 'sine';
+
+        // Helper: Responsive Canvas Sizing
+        function fitCanvas(canvas) {
+            if (!canvas) return null;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            if (rect.width === 0 || rect.height === 0) return null;
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            return { ctx, w: rect.width, h: rect.height };
+        }
+
+        // Gaussian noise generator
+        function randNormal() {
+            let u = 0, v = 0;
+            while (u === 0) u = Math.random();
+            while (v === 0) v = Math.random();
+            return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        }
+
+        // Tab Switching
+        function switchTab(num) {
+            activeTab = num;
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`tab-${num}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border border-transparent text-slate-400 hover:text-white hover:bg-slate-800';
+            });
+            document.getElementById(`tab-btn-${num}`).className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border border-cyan-500 bg-cyan-500/15 text-cyan-400';
+
+            if (num === 2) {
+                setTimeout(() => drawQuizCharts(), 30);
+            }
+        }
+
+        function setWave(w) {
+            waveType = w;
+            document.querySelectorAll('.wave-btn').forEach(b => {
+                b.className = 'wave-btn py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800 text-slate-400 hover:text-white';
+            });
+            document.getElementById(`wave-${w}`).className = 'wave-btn py-1.5 rounded-lg text-xs font-medium border border-cyan-500 bg-cyan-500/15 text-cyan-400';
+        }
+
+        function toggleRun() {
+            isRunning = !isRunning;
+            const btn = document.getElementById('btn-run');
+            btn.textContent = isRunning ? '● RUN' : '❚❚ HOLD';
+            btn.className = isRunning
+                ? 'text-[11px] font-mono-tech px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25'
+                : 'text-[11px] font-mono-tech px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25';
+        }
+
+        function updateLabels() {
+            document.getElementById('val-f0').textContent = `${parseFloat(document.getElementById('ctrl-f0').value).toFixed(1)} kHz`;
+            document.getElementById('val-atten').textContent = `${document.getElementById('ctrl-atten').value} dB`;
+            document.getElementById('val-dist').textContent = `${document.getElementById('ctrl-dist').value}%`;
+            document.getElementById('val-interf-amp').textContent = `${document.getElementById('ctrl-interf-amp').value}%`;
+            document.getElementById('val-interf-freq').textContent = `${parseFloat(document.getElementById('ctrl-interf-freq').value).toFixed(1)} kHz`;
+            document.getElementById('val-noise').textContent = `SNR ${document.getElementById('ctrl-noise').value} dB`;
+        }
+
+        // Base signal generator
+        function evalSignal(type, t, f0, ph) {
+            const omega = 2 * Math.PI * f0 * t + ph;
+            if (type === 'sine') return Math.sin(omega);
+            if (type === 'square') {
+                // Smooth-ish square (sum of odd harmonics)
+                return (4 / Math.PI) * (Math.sin(omega) + (1 / 3) * Math.sin(3 * omega) + (1 / 5) * Math.sin(5 * omega));
+            }
+            // Multi-tone (voice-like)
+            return 0.6 * Math.sin(omega) + 0.3 * Math.sin(2 * omega + 0.5) + 0.2 * Math.sin(2.5 * omega);
+        }
+
+        // Compute DFT Magnitude Spectrum (0 to 20 kHz)
+        function computeDFT(samples, sampleRateKHz, numBins = 100) {
+            const N = samples.length;
+            const mags = new Float32Array(numBins);
+            const maxFreq = 20; // kHz
+            for (let k = 0; k < numBins; k++) {
+                const freq = (k / (numBins - 1)) * maxFreq;
+                let re = 0, im = 0;
+                for (let n = 0; n < N; n++) {
+                    const angle = (2 * Math.PI * freq * n) / sampleRateKHz;
+                    re += samples[n] * Math.cos(angle);
+                    im -= samples[n] * Math.sin(angle);
+                }
+                mags[k] = (2 / N) * Math.sqrt(re * re + im * im);
+            }
+            return mags;
+        }
+
+        // Generate impaired signal array
+        function generateSignals(cfg, currentPhase) {
+            const N = 160;
+            const totalTimeMs = 1.0; // 1 ms window
+            const fsKHz = N / totalTimeMs; // 160 kHz sample rate
+            const orig = new Float32Array(N);
+            const proc = new Float32Array(N);
+
+            const attenLin = cfg.attenOn ? Math.pow(10, -cfg.attenDb / 20) : 1.0;
+            const noiseStd = cfg.noiseOn ? Math.pow(10, -cfg.noiseSnr / 20) * 0.8 : 0.0;
+            const interfAmp = cfg.interfOn ? (cfg.interfAmp / 100) * 0.85 : 0.0;
+            const distLevel = cfg.distOn ? cfg.distPct / 100 : 0.0;
+
+            for (let i = 0; i < N; i++) {
+                const t = (i / N) * totalTimeMs; // in ms
+                const x = evalSignal(cfg.wave, t, cfg.f0, currentPhase);
+                orig[i] = x;
+
+                let y = x;
+
+                // 1. Redaman
+                y *= attenLin;
+
+                // 2. Distorsi
+                if (cfg.distOn && distLevel > 0) {
+                    const effDist = cfg.mitEq ? distLevel * 0.25 : distLevel;
+                    if (cfg.distType === 'clip') {
+                        const threshold = Math.max(0.25, 1.0 - effDist * 0.72) * (cfg.attenOn ? Math.max(attenLin, 0.3) : 1);
+                        if (y > threshold) y = threshold;
+                        if (y < -threshold) y = -threshold;
+                    } else {
+                        // Phase distortion (adds phase-shifted 2nd harmonic)
+                        y += effDist * 0.45 * attenLin * Math.sin(4 * Math.PI * cfg.f0 * t + currentPhase + 1.2);
+                    }
+                }
+
+                // 3. Interferensi
+                if (cfg.interfOn && !cfg.mitFilter) {
+                    y += interfAmp * Math.sin(2 * Math.PI * cfg.interfFreq * t + currentPhase * 1.4);
+                }
+
+                // 4. Noise Termal
+                if (cfg.noiseOn) {
+                    const effNoise = cfg.mitAvg ? noiseStd * 0.35 : noiseStd;
+                    y += randNormal() * effNoise;
+                }
+
+                // Mitigasi: Repeater / Amplifier (restores gain, also amplifies any residual noise!)
+                if (cfg.mitAmp && cfg.attenOn) {
+                    const gainBoost = Math.min(1 / attenLin, 12);
+                    y *= gainBoost * 0.92;
+                }
+
+                proc[i] = y;
+            }
+
+            // Simple moving average if mitAvg enabled (visual smoothing)
+            if (cfg.mitAvg) {
+                const sm = new Float32Array(N);
+                for (let i = 0; i < N; i++) {
+                    const prev = proc[Math.max(0, i - 1)];
+                    const next = proc[Math.min(N - 1, i + 1)];
+                    sm[i] = (prev + proc[i] * 2 + next) / 4;
+                }
+                return { orig, proc: sm, fsKHz };
+            }
+
+            return { orig, proc, fsKHz };
+        }
+
+        function drawOsc(canvasId, orig, proc, isQuiz = false) {
+            const c = fitCanvas(document.getElementById(canvasId));
+            if (!c) return;
+            const { ctx, w, h } = c;
+
+            // Grid
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.12)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 10; i++) {
+                ctx.beginPath(); ctx.moveTo((w / 10) * i, 0); ctx.lineTo((w / 10) * i, h); ctx.stroke();
+            }
+            for (let j = 1; j < 6; j++) {
+                ctx.beginPath(); ctx.moveTo(0, (h / 6) * j); ctx.lineTo(w, (h / 6) * j); ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+            // Original Signal (dashed emerald)
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let i = 0; i < orig.length; i++) {
+                const x = (i / (orig.length - 1)) * w;
+                const y = h / 2 - orig[i] * (h * 0.34);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // Processed Signal (solid cyan/rose)
+            ctx.strokeStyle = isQuiz ? '#06b6d4' : '#22d3ee';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let i = 0; i < proc.length; i++) {
+                const x = (i / (proc.length - 1)) * w;
+                const clamped = Math.max(-1.45, Math.min(1.45, proc[i]));
+                const y = h / 2 - clamped * (h * 0.34);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        function drawSpec(canvasId, orig, proc, fsKHz) {
+            const c = fitCanvas(document.getElementById(canvasId));
+            if (!c) return;
+            const { ctx, w, h } = c;
+            const pad = { l: 34, r: 16, t: 16, b: 24 };
+            const pw = w - pad.l - pad.r;
+            const ph = h - pad.t - pad.b;
+
+            const magsOrig = computeDFT(orig, fsKHz, 100);
+            const magsProc = computeDFT(proc, fsKHz, 100);
+
+            // Grid
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.1)';
+            ctx.lineWidth = 1;
+            for (let f = 0; f <= 20; f += 2) {
+                const x = pad.l + (f / 20) * pw;
+                ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+                ctx.fillStyle = '#64748b'; ctx.font = '10px JetBrains Mono'; ctx.textAlign = 'center';
+                ctx.fillText(`${f}k`, x, h - 6);
+            }
+            for (let j = 0; j <= 4; j++) {
+                const y = pad.t + (ph / 4) * j;
+                ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+            }
+
+            const maxVal = 1.25;
+
+            // Original spectrum ghost bars
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+            for (let i = 0; i < magsOrig.length; i++) {
+                const x = pad.l + (i / (magsOrig.length - 1)) * pw;
+                const bh = Math.min(magsOrig[i] / maxVal, 1) * ph;
+                ctx.fillRect(x - 1.5, pad.t + ph - bh, 3, bh);
+            }
+
+            // Processed spectrum line + fill
+            ctx.beginPath();
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < magsProc.length; i++) {
+                const x = pad.l + (i / (magsProc.length - 1)) * pw;
+                const bh = Math.min(magsProc[i] / maxVal, 1) * ph;
+                const y = pad.t + ph - bh;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.lineTo(pad.l + pw, pad.t + ph);
+            ctx.lineTo(pad.l, pad.t + ph);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+            grad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
+            grad.addColorStop(1, 'rgba(6, 182, 212, 0.02)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+        }
+
+        function updateMetrics(cfg) {
+            let effAtten = cfg.attenOn ? cfg.attenDb : 0;
+            if (cfg.mitAmp && cfg.attenOn) effAtten = Math.max(0, effAtten - 20);
+
+            let effSnr = cfg.noiseOn ? cfg.noiseSnr : 38;
+            if (cfg.mitAvg && cfg.noiseOn) effSnr = Math.min(40, effSnr + 8);
+            if (cfg.attenOn && !cfg.mitAmp) effSnr -= effAtten * 0.4;
+            if (cfg.interfOn && !cfg.mitFilter) effSnr -= 10;
+            if (cfg.distOn && !cfg.mitEq) effSnr -= 6;
+            effSnr = Math.max(-5, Math.min(40, effSnr));
+
+            const snrEl = document.getElementById('metric-snr');
+            snrEl.textContent = `${effSnr.toFixed(1)} dB`;
+            snrEl.className = `text-2xl font-mono-tech font-bold mt-1 ${effSnr >= 20 ? 'text-emerald-400' : (effSnr >= 10 ? 'text-amber-400' : 'text-rose-400')}`;
+
+            document.getElementById('metric-atten').textContent = `${effAtten.toFixed(1)} dB`;
+
+            const activeList = [];
+            const recs = [];
+            if (cfg.attenOn && !cfg.mitAmp) { activeList.push('Redaman'); recs.push('Aktifkan Repeater/Amplifier'); }
+            if (cfg.distOn && !cfg.mitEq) { activeList.push('Distorsi'); recs.push('Aktifkan Equalizer/Limiter'); }
+            if (cfg.interfOn && !cfg.mitFilter) { activeList.push('Interferensi'); recs.push('Aktifkan Filter Bandpass/Notch'); }
+            if (cfg.noiseOn && !cfg.mitAvg) { activeList.push('Noise Termal'); recs.push('Aktifkan Averaging Filter'); }
+
+            const statusEl = document.getElementById('metric-status');
+            if (activeList.length === 0) {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]"></span> Sangat Baik`;
+                statusEl.className = 'text-xl font-bold text-emerald-400 mt-1 flex items-center gap-2';
+                document.getElementById('metric-active-list').textContent = 'Optimal / Telah dimitigasi';
+                document.getElementById('metric-rec').textContent = 'Kualitas sinyal baik. Tidak diperlukan tindakan perbaikan tambahan.';
+            } else if (effSnr >= 10 && activeList.length <= 2) {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]"></span> Terganggu`;
+                statusEl.className = 'text-xl font-bold text-amber-400 mt-1 flex items-center gap-2';
+                document.getElementById('metric-active-list').textContent = `Aktif: ${activeList.join(', ')}`;
+                document.getElementById('metric-rec').textContent = `Saran: ${recs.join(' • ')}.`;
+            } else {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span> Kritis`;
+                statusEl.className = 'text-xl font-bold text-rose-400 mt-1 flex items-center gap-2';
+                document.getElementById('metric-active-list').textContent = `Aktif: ${activeList.join(', ')}`;
+                document.getElementById('metric-rec').textContent = `Segera: ${recs.join(' • ')}.`;
+            }
+        }
+
+        function getSimConfig() {
+            return {
+                wave: waveType,
+                f0: parseFloat(document.getElementById('ctrl-f0').value),
+                attenOn: document.getElementById('chk-atten').checked,
+                attenDb: parseFloat(document.getElementById('ctrl-atten').value),
+                distOn: document.getElementById('chk-dist').checked,
+                distPct: parseFloat(document.getElementById('ctrl-dist').value),
+                distType: document.getElementById('ctrl-dist-type').value,
+                interfOn: document.getElementById('chk-interf').checked,
+                interfAmp: parseFloat(document.getElementById('ctrl-interf-amp').value),
+                interfFreq: parseFloat(document.getElementById('ctrl-interf-freq').value),
+                noiseOn: document.getElementById('chk-noise').checked,
+                noiseSnr: parseFloat(document.getElementById('ctrl-noise').value),
+                mitAmp: document.getElementById('mit-amp').checked,
+                mitEq: document.getElementById('mit-eq').checked,
+                mitFilter: document.getElementById('mit-filter').checked,
+                mitAvg: document.getElementById('mit-avg').checked
+            };
+        }
+
+        // =====================================================================
+        // TAB 2: TANTANGAN DIAGNOSA (5 SCENARIOS)
+        // =====================================================================
+        const quizCases = [
+            {
+                ansType: 'atten', ansSol: 'amp',
+                desc: 'Amplitudo gelombang pada osiloskop mengecil drastis namun bentuknya tetap sinus murni, dan pada spektrum hanya puncak utama yang menurun tanpa muncul puncak baru.',
+                cfg: { wave: 'sine', f0: 3, attenOn: true, attenDb: 18, distOn: false, interfOn: false, noiseOn: false, mitAmp: false, mitEq: false, mitFilter: false, mitAvg: false }
+            },
+            {
+                ansType: 'dist', ansSol: 'eq',
+                desc: 'Puncak gelombang sinus terpotong rata (clipping non-linier) dan pada Spectrum Analyzer muncul puncak-puncak harmonisa di kelipatan frekuensi utama (3f₀ = 9 kHz, 5f₀ = 15 kHz).',
+                cfg: { wave: 'sine', f0: 3, attenOn: false, distOn: true, distPct: 80, distType: 'clip', interfOn: false, noiseOn: false, mitAmp: false, mitEq: false, mitFilter: false, mitAvg: false }
+            },
+            {
+                ansType: 'interf', ansSol: 'filter',
+                desc: 'Bentuk gelombang tampak bertumpuk secara teratur dan pada Spectrum Analyzer muncul satu puncak frekuensi asing yang tajam di sekitar 12 kHz.',
+                cfg: { wave: 'sine', f0: 3, attenOn: false, distOn: false, interfOn: true, interfAmp: 85, interfFreq: 12, noiseOn: false, mitAmp: false, mitEq: false, mitFilter: false, mitAvg: false }
+            },
+            {
+                ansType: 'noise', ansSol: 'avg',
+                desc: 'Garis gelombang tampak kasar/berbulu secara acak di domain waktu, dan lantai derau (noise floor) naik merata di seluruh rentang 0–20 kHz.',
+                cfg: { wave: 'sine', f0: 3, attenOn: false, distOn: false, interfOn: false, noiseOn: true, noiseSnr: 6, mitAmp: false, mitEq: false, mitFilter: false, mitAvg: false }
+            },
+            {
+                ansType: 'combo', ansSol: 'combo',
+                desc: 'Terjadi kombinasi dua gangguan: daya sinyal utama melemah (Redaman) sekaligus muncul puncak frekuensi asing tajam di 14 kHz (Interferensi).',
+                cfg: { wave: 'sine', f0: 3, attenOn: true, attenDb: 14, distOn: false, interfOn: true, interfAmp: 75, interfFreq: 14, noiseOn: false, mitAmp: false, mitEq: false, mitFilter: false, mitAvg: false }
+            }
+        ];
+        let quizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        function drawQuizCharts() {
+            if (activeTab !== 2) return;
+            const c = quizCases[quizIdx];
+            const { orig, proc, fsKHz } = generateSignals(c.cfg, phase);
+            drawOsc('canvas-quiz-osc', orig, proc, true);
+            drawSpec('canvas-quiz-spec', orig, proc, fsKHz);
+        }
+
+        function checkQuiz() {
+            if (quizAnswered) return;
+            const t = document.getElementById('quiz-ans-type').value;
+            const s = document.getElementById('quiz-ans-sol').value;
+            const fb = document.getElementById('quiz-feedback');
+            if (!t || !s) {
+                fb.className = 'rounded-xl p-4 text-sm border border-amber-500/40 bg-amber-500/10 text-amber-300';
+                fb.textContent = 'Silakan pilih jawaban untuk jenis gangguan dan solusi dasar terlebih dahulu.';
+                fb.classList.remove('hidden');
+                return;
+            }
+            const cur = quizCases[quizIdx];
+            const ok = (t === cur.ansType && s === cur.ansSol);
+            quizAnswered = true;
+            if (ok) {
+                quizScore += 20;
+                document.getElementById('quiz-score').textContent = quizScore;
+                fb.className = 'rounded-xl p-4 text-sm border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+                fb.innerHTML = `<strong>✔ Diagnosa Tepat! (+20 poin)</strong><br>${cur.desc}`;
+            } else {
+                fb.className = 'rounded-xl p-4 text-sm border border-rose-500/40 bg-rose-500/10 text-rose-300';
+                fb.innerHTML = `<strong>✖ Kurang Tepat.</strong><br>${cur.desc}`;
+            }
+            fb.classList.remove('hidden');
+            document.getElementById('btn-quiz-check').classList.add('hidden');
+            if (quizIdx < quizCases.length - 1) {
+                document.getElementById('btn-quiz-next').classList.remove('hidden');
+            }
+        }
+
+        function nextQuiz() {
+            if (quizIdx < quizCases.length - 1) {
+                quizIdx++;
+                quizAnswered = false;
+                document.getElementById('quiz-progress').textContent = `${quizIdx + 1} / ${quizCases.length}`;
+                document.getElementById('quiz-ans-type').value = '';
+                document.getElementById('quiz-ans-sol').value = '';
+                document.getElementById('quiz-feedback').classList.add('hidden');
+                document.getElementById('btn-quiz-check').classList.remove('hidden');
+                document.getElementById('btn-quiz-next').classList.add('hidden');
+                drawQuizCharts();
+            }
+        }
+
+        function resetQuiz() {
+            quizIdx = 0;
+            quizScore = 0;
+            quizAnswered = false;
+            document.getElementById('quiz-progress').textContent = `1 / ${quizCases.length}`;
+            document.getElementById('quiz-score').textContent = '0';
+            document.getElementById('quiz-ans-type').value = '';
+            document.getElementById('quiz-ans-sol').value = '';
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-quiz-check').classList.remove('hidden');
+            document.getElementById('btn-quiz-next').classList.add('hidden');
+            drawQuizCharts();
+        }
+
+        // Main Animation Loop
+        function loop() {
+            if (isRunning) phase += 0.08;
+            if (activeTab === 1) {
+                const cfg = getSimConfig();
+                const { orig, proc, fsKHz } = generateSignals(cfg, phase);
+                drawOsc('canvas-sim-osc', orig, proc, false);
+                drawSpec('canvas-sim-spec', orig, proc, fsKHz);
+                updateMetrics(cfg);
+            } else if (activeTab === 2 && isRunning) {
+                drawQuizCharts();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        window.onload = function () {
+            updateLabels();
+            loop();
+        };
+    </script>
+</body>
+</html>
